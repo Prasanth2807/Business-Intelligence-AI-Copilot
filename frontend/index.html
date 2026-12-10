@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10111a">
+  <title>Insight Copilot</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✦</div>
+        <div>
+          <div class="brand-name">Insight Copilot</div>
+          <div class="brand-caption">Business intelligence, simplified</div>
+        </div>
+      </div>
+
+      <button class="new-chat-button" id="newChatButton" type="button">
+        <span class="plus-icon">＋</span> New conversation
+      </button>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <button class="nav-item active" type="button">
+        <span class="nav-icon">◈</span> AI Assistant
+      </button>
+      <button class="nav-item" type="button" id="documentsNav">
+        <span class="nav-icon">▤</span> Documents
+        <span class="nav-count" id="documentCount">0</span>
+      </button>
+
+      <div class="sidebar-section-label recent-label">RECENT CONVERSATIONS</div>
+      <div class="conversation-list" id="conversationList">
+        <div class="empty-history">Your recent chats will appear here.</div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="connection-indicator"><span class="status-dot"></span> Connected to your FastAPI app</div>
+        <div class="profile-row">
+          <div class="avatar">AI</div>
+          <div class="profile-copy">
+            <div class="profile-name">AI Copilot</div>
+            <div class="profile-plan">Personal workspace</div>
+          </div>
+          <span class="profile-menu">•••</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <button class="mobile-menu icon-button" id="mobileMenuButton" aria-label="Open menu" type="button">☰</button>
+        <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-separator">/</span><strong>AI Assistant</strong></div>
+        <div class="topbar-actions">
+          <div class="api-status"><span class="status-dot"></span><span>API workspace</span></div>
+          <button class="icon-button theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark theme" type="button">☼</button>
+        </div>
+      </header>
+
+      <section class="chat-page">
+        <div class="welcome-block" id="welcomeBlock">
+          <div class="welcome-eyebrow"><span class="sparkle">✦</span> YOUR INTELLIGENCE WORKSPACE</div>
+          <h1>Turn your data into<br><span class="gradient-text">clear decisions.</span></h1>
+          <p class="welcome-description">Ask questions about your business data, explore your documents, or bring both together in one conversation.</p>
+
+          <div class="suggestion-grid">
+            <button class="suggestion-card" data-prompt="Which product generated the highest revenue?" type="button">
+              <span class="suggestion-icon violet">▥</span>
+              <span class="suggestion-title">Business performance</span>
+              <span class="suggestion-copy">Which product generated the highest revenue?</span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
+            <button class="suggestion-card" data-prompt="Summarize the key points from the uploaded PDF." type="button">
+              <span class="suggestion-icon blue">▤</span>
+              <span class="suggestion-title">Explore a document</span>
+              <span class="suggestion-copy">Summarize the key points from the uploaded PDF.</span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
+            <button class="suggestion-card" data-prompt="Compare the business results with the information in the uploaded PDF." type="button">
+              <span class="suggestion-icon amber">⌘</span>
+              <span class="suggestion-title">Connect the context</span>
+              <span class="suggestion-copy">Compare business results with your document.</span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="message-list" id="messageList" aria-live="polite"></div>
+
+        <div class="composer-area">
+          <div class="upload-status hidden" id="uploadStatus">
+            <div class="file-chip"><span class="file-chip-icon">PDF</span><span id="uploadedFileName">0 PDFs uploaded</span></div>
+            <span class="upload-status-text" id="uploadStatusText">All documents are available</span>
+          </div>
+
+          <div class="pdf-scope-bar hidden" id="pdfScopeBar">
+            <div class="pdf-scope-left">
+              <label for="pdfScopeSelect">PDF search</label>
+              <select id="pdfScopeSelect" aria-label="Choose which PDFs to search">
+                <option value="__all__">All uploaded PDFs</option>
+              </select>
+              <span class="pdf-scope-hint" id="pdfScopeHint">All uploaded PDFs</span>
+            </div>
+            <div class="pdf-scope-right">
+              <span class="pdf-library-count" id="pdfLibraryCount">PDF library</span>
+              <button class="manage-pdfs-button" id="managePdfLibraryButton" type="button" aria-expanded="false">Manage</button>
+            </div>
+          </div>
+
+          <details class="pdf-library-panel hidden" id="pdfLibraryPanel">
+            <summary>
+              <span class="pdf-library-heading">Uploaded PDFs</span>
+              <span class="pdf-library-summary" id="pdfLibrarySummary">Document library</span>
+            </summary>
+
+            <div class="pdf-library-content">
+              <div class="pdf-library-actions">
+                <button class="text-button" id="selectAllPdfsButton" type="button">Select all</button>
+                <button class="text-button" id="clearPdfSelectionButton" type="button">Clear selection</button>
+                <button class="text-button" id="refreshPdfListButton" type="button">Refresh list</button>
+              </div>
+
+              <div class="pdf-document-list" id="pdfDocumentList">
+                <div class="pdf-empty-state">No PDFs uploaded yet.</div>
+              </div>
+            </div>
+          </details>
+
+          <div class="composer">
+            <textarea id="questionInput" rows="1" placeholder="Ask anything about your data or documents..." aria-label="Your question"></textarea>
+            <div class="composer-toolbar">
+              <div class="composer-tools">
+                <button class="tool-button" id="uploadButton" type="button"><span>＋</span> Add PDF</button>
+                <input type="file" id="pdfInput" accept=".pdf,application/pdf" multiple hidden>
+                <span class="tool-hint">Enter to send · Shift + Enter for a new line</span>
+              </div>
+              <div class="send-controls">
+                <select id="sourceSelect" aria-label="Choose information source">
+                  <option value="business">Business data</option>
+                  <option value="pdf">PDF documents</option>
+                  <option value="both" selected>Business + PDF</option>
+                </select>
+                <button class="send-button" id="sendButton" type="button" aria-label="Send message"><span>↑</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="composer-footnote">AI can make mistakes. Verify important information against your original data and documents.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
