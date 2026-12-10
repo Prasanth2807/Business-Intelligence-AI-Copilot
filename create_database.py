@@ -1,114 +1,147 @@
 
-# Import SQLite so Python can create and manage a database.
-import sqlite3
+# ==========================================
+# 1. IMPORT REQUIRED LIBRARIES
+# ==========================================
 
-# Connect to the database file.
-# If the file does not exist, SQLite will create it automatically.
-connection = sqlite3.connect("business_data.db")
+# Import tools for reading environment variables.
+import os
+
+# Import tools for locating the project folder.
+from pathlib import Path
+
+# Import tools for loading environment variables.
+from dotenv import load_dotenv
+
+# Import Psycopg for connecting to PostgreSQL.
+import psycopg
+
+
+# ==========================================
+# 2. LOAD SUPABASE CONFIGURATION
+# ==========================================
+
+# Identify the folder containing this Python file.
+PROJECT_FOLDER = Path(__file__).resolve().parent
+
+# Locate the project's .env file.
+ENV_FILE = PROJECT_FOLDER / ".env"
+
+# Load local environment variables.
+load_dotenv(dotenv_path=ENV_FILE, override=False)
+
+# Read the Supabase PostgreSQL connection string.
+database_url = os.getenv("SUPABASE_DB_URL")
+
+# Stop if the connection string is missing.
+if not database_url:
+    raise ValueError(
+        "SUPABASE_DB_URL was not found. Check your .env file."
+    )
+
+
+# ==========================================
+# 3. CONNECT TO SUPABASE
+# ==========================================
+
+# Connect to the Supabase PostgreSQL database.
+connection = psycopg.connect(
+    database_url,
+    connect_timeout=10
+)
 
 # Create a cursor to execute SQL commands.
 cursor = connection.cursor()
 
-# Create a table to store product information.
+
+# ==========================================
+# 4. CHECK REQUIRED DATABASE TABLES
+# ==========================================
+
+# Retrieve the application tables from the public schema.
 cursor.execute("""
-CREATE TABLE IF NOT EXISTS products (
-
-    product_id INTEGER PRIMARY KEY,
-    product_name TEXT NOT NULL,
-    category TEXT NOT NULL,
-    unit_price REAL NOT NULL
-
-)
+    SELECT table_name
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_type = 'BASE TABLE'
+    ORDER BY table_name
 """)
 
-# Create a table to store regional information.
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS regions (
-
-    region_id INTEGER PRIMARY KEY,
-    region_name TEXT NOT NULL
-
-)
-""")
-
-# Create a table to store sales transactions.
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS sales (
-
-    sale_id INTEGER PRIMARY KEY,
-    product_id INTEGER NOT NULL,
-    region_id INTEGER NOT NULL,
-    quantity INTEGER NOT NULL,
-    sale_date TEXT NOT NULL,
-
-    FOREIGN KEY (product_id) REFERENCES products(product_id),
-    FOREIGN KEY (region_id) REFERENCES regions(region_id)
-
-)
-""")
-
-# Insert fictional product information.
-cursor.executemany("""
-INSERT OR IGNORE INTO products
-(product_id, product_name, category, unit_price)
-VALUES (?, ?, ?, ?)
-""", [
-    (1, "Laptop", "Electronics", 55000),
-    (2, "Smartphone", "Electronics", 25000),
-    (3, "Office Chair", "Furniture", 8000),
-    (4, "Desk", "Furniture", 12000),
-    (5, "Headphones", "Accessories", 3000)
-])
-
-# Insert fictional regional information.
-cursor.executemany("""
-INSERT OR IGNORE INTO regions
-(region_id, region_name)
-VALUES (?, ?)
-""", [
-    (1, "South"),
-    (2, "North"),
-    (3, "East"),
-    (4, "West")
-])
-
-# Insert fictional sales transactions.
-cursor.executemany("""
-INSERT OR IGNORE INTO sales
-(sale_id, product_id, region_id, quantity, sale_date)
-VALUES (?, ?, ?, ?, ?)
-""", [
-    (1, 1, 1, 10, "2026-01-05"),
-    (2, 2, 2, 15, "2026-01-08"),
-    (3, 3, 1, 20, "2026-01-12"),
-    (4, 4, 3, 8, "2026-01-15"),
-    (5, 5, 4, 30, "2026-01-18"),
-    (6, 1, 2, 5, "2026-02-03"),
-    (7, 2, 1, 12, "2026-02-07"),
-    (8, 3, 4, 10, "2026-02-11"),
-    (9, 4, 1, 6, "2026-02-15"),
-    (10, 5, 3, 25, "2026-02-20")
-])
-
-# Save all database changes.
-connection.commit()
-
-# Display the names of the tables created.
-cursor.execute("""
-SELECT name
-FROM sqlite_master
-WHERE type = 'table'
-""")
-
-# Retrieve the table names.
+# Retrieve all table names.
 tables = cursor.fetchall()
 
-# Print the database tables.
-print("Database created successfully!")
-print("Tables available:")
+# Display the database tables.
+print("Supabase connection successful!")
+print("\nTables available:")
 
 for table in tables:
     print(table[0])
 
+
+# ==========================================
+# 5. CHECK BUSINESS DATA
+# ==========================================
+
+# Check how many products are stored.
+cursor.execute("SELECT COUNT(*) FROM public.products")
+product_count = cursor.fetchone()[0]
+
+# Check how many regions are stored.
+cursor.execute("SELECT COUNT(*) FROM public.regions")
+region_count = cursor.fetchone()[0]
+
+# Check how many sales transactions are stored.
+cursor.execute("SELECT COUNT(*) FROM public.sales")
+sales_count = cursor.fetchone()[0]
+
+# Display the available business records.
+print("\nBusiness data summary:")
+print(f"Products: {product_count}")
+print(f"Regions: {region_count}")
+print(f"Sales transactions: {sales_count}")
+
+
+# ==========================================
+# 6. CHECK PDF VECTOR STORAGE
+# ==========================================
+
+# Check whether the PDF storage table exists.
+cursor.execute("""
+    SELECT EXISTS (
+        SELECT 1
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_name = 'pdf_chunks'
+    )
+""")
+
+# Retrieve the table existence result.
+pdf_table_exists = cursor.fetchone()[0]
+
+# Display the PDF storage status.
+print("\nPDF storage table available:", pdf_table_exists)
+
+# Count stored PDF chunks if the table exists.
+if pdf_table_exists:
+
+    # Retrieve the number of stored PDF chunks.
+    cursor.execute("SELECT COUNT(*) FROM public.pdf_chunks")
+
+    # Read the count.
+    pdf_chunk_count = cursor.fetchone()[0]
+
+    # Display the count.
+    print("Stored PDF chunks:", pdf_chunk_count)
+
+
+# ==========================================
+# 7. CLOSE DATABASE CONNECTION
+# ==========================================
+
+# Close the cursor.
+cursor.close()
+
 # Close the database connection.
 connection.close()
+
+# Display the completion message.
+print("\nSupabase database verification completed!")
