@@ -1,0 +1,6 @@
+.venv/
+.git/
+__pycache__/
+chroma_pdf_db/
+.env
+*.db

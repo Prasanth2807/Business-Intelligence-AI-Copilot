@@ -1,5 +1,9 @@
 .env
 .venv/
 __pycache__/
+*.py[cod]
 chroma_pdf_db/
 chroma_test_db/
+custom_embedding_db/
+.pytest_cache/
+custom_embedding_db/

@@ -1,13 +1,13 @@
+
 fastapi
 uvicorn[standard]
 python-multipart
 pydantic
 python-dotenv
 google-genai
-chromadb
-sentence-transformers
 PyMuPDF
 sqlglot
 langchain-core
 langgraph
-scikit-learn
+psycopg[binary,pool]
+langgraph-checkpoint-postgres

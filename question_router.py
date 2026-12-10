@@ -15,26 +15,36 @@ from pathlib import Path
 # Import Gemini SDK.
 from google import genai
 
-# Import dotenv to load the API key.
+# Import dotenv to load environment variables.
 from dotenv import load_dotenv
+
+# Import Psycopg to connect to Supabase PostgreSQL.
+import psycopg
 
 
 # ==========================================
-# 2. GEMINI CONFIGURATION
+# 2. LOAD APPLICATION CONFIGURATION
 # ==========================================
 
 # Find the folder containing this Python file.
-project_folder = Path(__file__).resolve().parent
+PROJECT_FOLDER = Path(__file__).resolve().parent
 
-# Load the API key from the project's .env file.
-load_dotenv(project_folder / ".env", override=True)
+# Load environment variables without overriding deployment settings.
+load_dotenv(PROJECT_FOLDER / ".env", override=False)
 
 # Read the Gemini API key.
 api_key = os.getenv("GEMINI_API_KEY")
 
-# Stop if the API key is missing.
+# Read the Supabase database connection string.
+database_url = os.getenv("SUPABASE_DB_URL")
+
+# Stop if the Gemini API key is missing.
 if not api_key:
-    raise ValueError("Gemini API key not found in .env file.")
+    raise ValueError("GEMINI_API_KEY was not found.")
+
+# Stop if the Supabase connection string is missing.
+if not database_url:
+    raise ValueError("SUPABASE_DB_URL was not found.")
 
 # Create the Gemini client.
 gemini_client = genai.Client(api_key=api_key)
@@ -44,7 +54,41 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 
 # ==========================================
-# 3. QUESTION CLASSIFICATION FUNCTION
+# 3. GET AVAILABLE PDF DOCUMENTS
+# ==========================================
+
+# Retrieve the names of PDFs stored in Supabase.
+def get_available_pdfs():
+
+    # Connect to the Supabase PostgreSQL database.
+    with psycopg.connect(
+        database_url,
+        connect_timeout=10,
+        prepare_threshold=0
+    ) as connection:
+
+        # Create a cursor for database queries.
+        with connection.cursor() as cursor:
+
+            # Retrieve unique PDF filenames.
+            cursor.execute("""
+                SELECT DISTINCT filename
+                FROM public.pdf_chunks
+                ORDER BY filename
+            """)
+
+            # Extract the filenames from the query results.
+            available_pdfs = [
+                row[0]
+                for row in cursor.fetchall()
+            ]
+
+    # Return the available PDF filenames.
+    return available_pdfs
+
+
+# ==========================================
+# 4. QUESTION CLASSIFICATION FUNCTION
 # ==========================================
 
 # Identify which information source is needed for a question.
@@ -54,24 +98,8 @@ def classify_question(question):
     if not isinstance(question, str) or not question.strip():
         raise ValueError("Question cannot be empty.")
 
-    # Import the existing ChromaDB collection from main.py.
-    # This import is inside the function to avoid circular imports.
-    from main import collection
-
-    # Retrieve metadata from documents stored in ChromaDB.
-    stored_documents = collection.get(
-        include=["metadatas"]
-    )
-
-    # Extract unique PDF filenames.
-    available_pdfs = sorted({
-        metadata["filename"]
-        for metadata in (stored_documents.get("metadatas") or [])
-        if metadata and metadata.get("filename")
-    })
-
-    # Display the PDF filenames available to the router.
-    print("\nDEBUG - PDFs found in ChromaDB:", available_pdfs)
+    # Retrieve available PDF filenames from Supabase.
+    available_pdfs = get_available_pdfs()
 
     # Convert the PDF filenames into readable text.
     pdf_context = (
@@ -154,7 +182,7 @@ def classify_question(question):
     except (json.JSONDecodeError, TypeError):
         raise ValueError("Gemini returned an invalid JSON response.")
 
-    # Define the categories accepted by our application.
+    # Define the categories accepted by the application.
     allowed_categories = [
         "business",
         "pdf",
@@ -184,10 +212,10 @@ def classify_question(question):
 
 
 # ==========================================
-# 4. TEST THE QUESTION ROUTER
+# 5. TEST THE QUESTION ROUTER
 # ==========================================
 
-# Run these tests when this file is executed directly.
+# Run these tests only when this file is executed directly.
 if __name__ == "__main__":
 
     # Prepare sample questions for testing.
